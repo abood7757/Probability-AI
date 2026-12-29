@@ -1,0 +1,8 @@
+probability.db
+*.db
+.env
+.env.*
+__pycache__/
+*.pyc
+venv/
+.venv/

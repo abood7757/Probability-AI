@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probability AI - Random Generator</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+.generator-intro{background:#172944;border:1px solid #29405e;border-radius:16px;padding:18px;margin:18px 0}
+.result-sequence{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.token{background:#20324c;border:1px solid #3b5678;border-radius:9px;padding:5px 10px;font-weight:700}
+.sequence-box{background:#0c1425;border:1px solid #30415e;border-radius:12px;padding:14px;line-height:2.2;overflow-wrap:anywhere}
+.back{color:#6bd6bd;text-decoration:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">P</div><div><h1>PROBABILITY AI</h1><p>مولّد النتائج العشوائية الذكي</p></div></div>
+  <a class="back" href="/">العودة للتحليل</a>
+</header>
+<main>
+<section class="hero">
+ <div><span class="eyebrow">SYNTHETIC DATA GENERATOR</span>
+ <h2>لا نتنبأ بالنتيجة القادمة؛ بل نولّد سلسلة جديدة تحاكي خصائص بياناتك.</h2>
+ <p>كل نتيجة يتم سحبها عشوائياً من آلية التوليد المختارة.</p></div>
+ <div class="hero-icon">∿</div>
+</section>
+
+<div class="generator-intro">
+ <b>كيف يعمل؟</b>
+ <p>يتعلم المحرك تكرارات الرموز وانتقالاتها ومقاطعها القصيرة، ثم يعيد تركيبها عشوائياً. الناتج بيانات اصطناعية وليست توقعاً لنتائج حقيقية.</p>
+</div>
+
+
+
+{% if generated %}
+<section class="panel">
+ <span class="eyebrow">01 / GENERATED OUTPUT</span><h3>السلسلة العشوائية المولّدة</h3>
+ <div class="simple-row"><span>عدد النتائج المولّدة</span><b>{{generated|length}}</b></div>
+ <div class="sequence-box" id="generated">{{generated|join("، ")}}</div>
+ <button class="secondary" style="margin-top:12px" onclick="navigator.clipboard.writeText(document.getElementById('generated').innerText)">نسخ النتائج</button>
+</section>
+
+<section class="panel">
+ <span class="eyebrow">03 / DISTRIBUTION COMPARISON</span><h3>مقارنة المصدر بالمولّد</h3>
+ <div class="table-wrap"><table>
+ <thead><tr><th>الفئة</th><th>المصدر</th><th>المولّد</th></tr></thead>
+ <tbody>
+ {% for label in labels %}
+ <tr><td>{{label}}</td>
+ <td>{{source_counts.get(label,0)}} ({{"%.1f"|format(source_counts.get(label,0)*100/(source_counts.values()|sum))}}%)</td>
+ <td>{{generated_counts.get(label,0)}} ({{"%.1f"|format(generated_counts.get(label,0)*100/(generated|length))}}%)</td></tr>
+ {% endfor %}
+ </tbody></table></div>
+ <p class="hint">قد تختلف النسب في كل عملية توليد بسبب العشوائية، وهذا متوقع.</p>
+</section>
+{% endif %}
+
+<section class="panel">
+ <span class="eyebrow">02 / SOURCE DATA</span><h3>بيانات المصدر</h3>
+ {% if error %}<div class="notice error">{{error}}</div>{% endif %}
+ <form method="post">
+  <label for="history">أدخل النتائج السابقة من الأقدم إلى الأحدث</label>
+  <textarea id="history" name="history" rows="5" required placeholder="أحمر، أزرق، أزرق، أحمر...">{{history_text}}</textarea>
+  <div class="hint">تقبل الفواصل العربية والإنجليزية والأسطر الجديدة.</div>
+
+  <label for="method">طريقة التوليد</label>
+  <select id="method" name="method" style="width:100%;background:#0c1425;color:white;border:1px solid #30415e;padding:12px;border-radius:10px;font:inherit">
+   <option value="hybrid" {% if method=="hybrid" %}selected{% endif %}>الهجين الذكي - موصى به</option>
+   <option value="frequency" {% if method=="frequency" %}selected{% endif %}>التكراري العشوائي</option>
+   <option value="markov" {% if method=="markov" %}selected{% endif %}>محاكاة الانتقالات (Markov)</option>
+   <option value="ngram" {% if method=="ngram" %}selected{% endif %}>تحليل التتابعات (N-gram)</option>
+   <option value="blocks" {% if method=="blocks" %}selected{% endif %}>إعادة تركيب المقاطع</option>
+  </select>
+
+  <label for="length">عدد النتائج المراد توليدها</label>
+  <input id="length" name="length" type="number" min="1" max="10000" value="{{length}}" required>
+  <button class="primary" type="submit">توليد سلسلة عشوائية جديدة</button>
+ </form>
+</section>
+
+
+
+<div class="notice warning">تنبيه علمي: محاكاة خصائص الماضي لا تعني معرفة المستقبل. إذا كانت النتائج الأصلية مستقلة وعشوائية، فالسلسلة المولّدة لا تتنبأ بالسحب الحقيقي التالي.</div>
+</main>
+</body>
+</html>

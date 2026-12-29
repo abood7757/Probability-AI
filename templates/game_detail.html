@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ data.game.name }} - Probability AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .items-grid {
+            display:grid;
+            grid-template-columns:repeat(2,1fr);
+            gap:10px;
+        }
+        .item-card {
+            background:var(--panel2);
+            border:1px solid var(--line);
+            padding:13px;
+            border-radius:12px;
+            text-align:center;
+        }
+        .result-card {
+            background:linear-gradient(135deg,#1b3850,#17243a);
+            border:1px solid #41647b;
+            border-radius:18px;
+            padding:25px;
+            text-align:center;
+            margin:18px 0;
+        }
+        .result-name {
+            font-size:32px;
+            font-weight:800;
+            color:var(--accent);
+            margin:12px 0;
+        }
+        .action-row {
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:12px;
+        }
+        .correct-btn,.wrong-btn {
+            border:0;
+            padding:13px;
+            border-radius:11px;
+            font:700 15px 'Cairo';
+            cursor:pointer;
+        }
+        .correct-btn {background:#246c55;color:white}
+        .wrong-btn {background:#793b4a;color:white}
+        select {
+            width:100%;
+            padding:12px;
+            border-radius:10px;
+            background:#0c1425;
+            color:white;
+            border:1px solid #30415e;
+            font:inherit;
+        }
+        .history-row {
+            display:flex;
+            justify-content:space-between;
+            gap:10px;
+            padding:10px 0;
+            border-bottom:1px solid var(--line);
+        }
+
+        .stats-grid {
+            display:grid;
+            grid-template-columns:repeat(2,1fr);
+            gap:10px;
+            margin:15px 0;
+        }
+        .stat-box {
+            background:var(--panel2);
+            border:1px solid var(--line);
+            border-radius:12px;
+            padding:14px;
+            text-align:center;
+        }
+        .stat-value {
+            font-size:25px;
+            font-weight:800;
+            color:var(--accent);
+        }
+        .frequency-row {
+            margin:13px 0;
+        }
+        .frequency-head {
+            display:flex;
+            justify-content:space-between;
+            gap:8px;
+            margin-bottom:7px;
+        }
+        .bar-track {
+            height:9px;
+            background:var(--panel2);
+            border-radius:20px;
+            overflow:hidden;
+        }
+        .bar-fill {
+            height:100%;
+            background:var(--accent);
+            border-radius:20px;
+        }
+        .table-wrap {
+            overflow-x:auto;
+            margin-top:15px;
+        }
+        .transition-table {
+            border-collapse:collapse;
+            width:100%;
+            min-width:420px;
+            text-align:center;
+            font-size:13px;
+        }
+        .transition-table th,
+        .transition-table td {
+            padding:10px 7px;
+            border:1px solid var(--line);
+        }
+        .transition-table th {
+            background:var(--panel2);
+        }
+        @media(max-width:400px) {
+            .items-grid {grid-template-columns:1fr 1fr}
+        }
+    </style>
+</head>
+<body>
+
+<header class="top">
+    <div class="brand">
+        <div class="mark">P</div>
+        <div>
+            <h1>PROBABILITY AI</h1>
+            <p>مساحة اللعبة</p>
+        </div>
+    </div>
+    <a class="sample" href="{{ url_for('games') }}">كل الألعاب ←</a>
+</header>
+
+<main>
+    <section class="hero">
+        <div>
+            <span class="eyebrow">GAME WORKSPACE</span>
+            <h2>{{ data.game.name }}</h2>
+            <p>{{ data["items"]|length }} عناصر · {{ data["rounds"]|length }} جولة محفوظة</p>
+        </div>
+        <div class="hero-icon">♟</div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="notice {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="panel">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">GAME ITEMS</span>
+                <h3>عناصر اللعبة</h3>
+            </div>
+        </div>
+
+        <div class="items-grid">
+            {% for item in data["items"] %}
+                <div class="item-card">
+                    <b>{{ item.label }}</b>
+                    {% if not item.active %}
+                        <div class="hint">غير نشط</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+
+    <section class="panel">
+        <span class="eyebrow">LEARNING ANALYTICS</span>
+        <h3>التحليل الإحصائي</h3>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="muted">النتائج الحقيقية</div>
+                <div class="stat-value">{{ learning.total }}</div>
+            </div>
+            <div class="stat-box">
+                <div class="muted">الانتقالات</div>
+                <div class="stat-value">{{ learning.transition_count }}</div>
+            </div>
+        </div>
+
+        <h4>توزيع العناصر</h4>
+
+        {% if learning.total > 0 %}
+            {% for name, stats in learning["frequencies"].items() %}
+                <div class="frequency-row">
+                    <div class="frequency-head">
+                        <b>{{ name }}</b>
+                        <span>{{ stats.count }} · {{ "%.1f"|format(stats.percentage) }}%</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill"
+                             style="width:{{ stats.percentage }}%"></div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">لا توجد نتائج حقيقية كافية للتحليل حتى الآن.</p>
+        {% endif %}
+
+        {% if learning.total >= 2 %}
+            <div class="table-wrap">
+                <h4>مصفوفة الانتقالات</h4>
+                <p class="hint">كل خلية تعرض عدد مرات ظهور العنصر في العمود بعد العنصر في الصف.</p>
+
+                <table class="transition-table">
+                    <thead>
+                        <tr>
+                            <th>من ↓ / إلى →</th>
+                            {% for name in learning["frequencies"] %}
+                                <th>{{ name }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for previous, row in learning["transitions"].items() %}
+                            <tr>
+                                <th>{{ previous }}</th>
+                                {% for current, stats in row.items() %}
+                                    <td>{{ stats.count }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        <p class="hint" style="margin-top:15px">
+            التحليل مبني على النتائج الحقيقية المسجلة فقط، ولا يشمل النتائج المولّدة غير المقيمة.
+        </p>
+    </section>
+
+    <section class="panel">
+        <span class="eyebrow">RANDOM GENERATOR</span>
+        <h3>توليد الجولة</h3>
+
+        {% if pending %}
+            <div class="result-card">
+                <div class="muted">النتيجة المولّدة</div>
+                <div class="result-name">{{ pending.generated_label }}</div>
+                <p class="hint">قارنها الآن بالنتيجة التي ظهرت في اللعبة الفعلية.</p>
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('evaluate_game_round', game_id=data.game.id) }}">
+                <input type="hidden" name="result" value="correct">
+                <button class="correct-btn" style="width:100%;margin-bottom:12px">
+                    ✓ صحيح
+                </button>
+            </form>
+
+            <div class="panel" style="background:#101a2c">
+                <form method="POST"
+                      action="{{ url_for('evaluate_game_round', game_id=data.game.id) }}">
+                    <input type="hidden" name="result" value="wrong">
+
+                    <label for="actual_item">إذا كانت النتيجة خاطئة، اختر ما ظهر فعلياً:</label>
+                    <select name="actual_item_id" id="actual_item" required>
+                        <option value="">اختر النتيجة الحقيقية</option>
+                        {% for item in data["items"] %}
+                            {% if item.active %}
+                                <option value="{{ item.id }}">{{ item.label }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+
+                    <button class="wrong-btn" type="submit"
+                            style="width:100%;margin-top:12px">
+                        ✕ خطأ - حفظ النتيجة الحقيقية
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <p class="muted">مستعد لتوليد الجولة التالية؟</p>
+            <form method="POST"
+                  action="{{ url_for('generate_game_round', game_id=data.game.id) }}">
+                <button class="primary" type="submit">توليد نتيجة جديدة</button>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <span class="eyebrow">ROUND HISTORY</span>
+        <h3>سجل الجولات</h3>
+
+        {% if data["rounds"] %}
+            {% for round in data["rounds"]|reverse %}
+                <div class="history-row">
+                    <div>
+                        <b>الجولة #{{ round.id }}</b>
+                        <div class="hint">
+                            المولّد: {{ round.generated_label }}
+                            {% if round.actual_label %}
+                                · الحقيقي: {{ round.actual_label }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if round.actual_item_id is none %}
+                        <span class="pill">بانتظار التقييم</span>
+                    {% elif round.is_correct %}
+                        <span class="ok">✓ صحيح</span>
+                    {% else %}
+                        <span class="bad">✕ خطأ</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">لم يتم تسجيل أي جولات بعد.</p>
+        {% endif %}
+    </section>
+</main>
+
+<footer>PROBABILITY AI · حفظ محلي ومستمر</footer>
+</body>
+</html>

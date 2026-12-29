@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Probability AI</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top"><div class="brand"><div class="mark">P</div><div><h1>PROBABILITY AI</h1><p>مختبر تحليل الاحتمالات والتنبؤ</p></div></div><div style="display:flex;align-items:center;gap:10px">
+<a href="/games" style="background:#6bd6bd;color:#071820;text-decoration:none;padding:8px 14px;border-radius:10px;font-weight:800;font-size:13px;white-space:nowrap">ألعابي ♟</a>
+<span class="version">نسخة أولية 0.1</span>
+</div></header>
+<main>
+<div style="text-align:center;margin:18px"><a href="/generator" style="color:#6bd6bd;font-weight:bold;text-decoration:none">∿ فتح مولّد النتائج العشوائية الذكي ←</a></div>
+<section class="hero"><div><span class="eyebrow">STATISTICAL RESEARCH ENGINE</span><h2>حلّل النتائج، اختبر الأنماط، وقيّم التوقعات.</h2><p>محرك تجريبي متعدد النماذج. لا يفترض وجود نمط؛ بل يختبر ما إذا كانت البيانات تدعمه.</p></div><div class="hero-icon">∑</div></section>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="notice {{category}}">{{message}}</div>{% endfor %}{% endif %}{% endwith %}
+<section class="panel">
+  <div class="section-head"><div><span class="eyebrow">01 / DATA INPUT</span><h3>إدخال النتائج</h3></div><a class="sample" href="/sample.csv">تنزيل ملف تجريبي CSV</a></div>
+  <form method="post">
+    <label for="history">أدخل النتائج بالترتيب من الأقدم إلى الأحدث</label>
+    <textarea id="history" name="history" rows="4" placeholder="أحمر، أزرق، أزرق، أحمر...">{{ history_text }}</textarea>
+    <div class="hint">الفصل بالفاصلة أو السطر الجديد أو الفاصلة المنقوطة. كل قيمة مختلفة تُعامل كفئة مستقلة.</div>
+    <label for="prior">احتمالات أولية اختيارية (بنفس ترتيب أول ظهور للفئات)</label>
+    <input id="prior" name="prior" value="{{ prior_text }}" placeholder="مثال لفئتين: 50,50">
+    <div class="hint">مثال: إذا كانت الفئات أحمر ثم أزرق، أدخل 55,45. سيُعاد تطبيعها تلقائياً.</div>
+    <button class="primary" type="submit">تشغيل التحليل</button>
+  </form>
+  <div class="import-area"><form action="/import" method="post" enctype="multipart/form-data"><label for="file">أو استيراد ملف CSV / TXT</label><div class="file-row"><input type="file" name="file" id="file" accept=".csv,.txt"><button class="secondary" type="submit">استيراد وتحليل</button></div></form></div>
+</section>
+{% if result %}
+{% if result.error %}<div class="notice error">{{result.error}}</div>{% else %}
+<section class="panel result">
+  <div class="section-head"><div><span class="eyebrow">02 / NEXT OUTCOME</span><h3>التوقع الاحتمالي الحالي</h3></div><span class="pill">تقدير وليس ضماناً</span></div>
+  <div class="prediction"><div><span class="muted">الاختيار الأعلى احتمالاً وفق المزج</span><div class="winner">{{result.best}}</div></div><div class="probability">{{"%.1f"|format(result.best_probability)}}<small>%</small></div></div>
+  <div class="bars">{% for label, value in result.ensemble.items() %}<div class="bar-row"><div><b>{{label}}</b><span>{{"%.1f"|format(value)}}%</span></div><div class="track"><i style="width:{{value}}%"></i></div></div>{% endfor %}</div>
+</section>
+<section class="grid">
+  <div class="panel"><span class="eyebrow">03 / HISTORY</span><h3>ملخص السجل</h3><div class="stat">{{result.sample_size}}<small>نتيجة</small></div>{% for label,count in result.counts.items() %}<div class="simple-row"><span>{{label}}</span><b>{{count}} · {{ "%.1f"|format(result.percentages[label]) }}%</b></div>{% endfor %}</div>
+  <div class="panel"><span class="eyebrow">04 / VALIDATION</span><h3>اختبار التنبؤ السابق</h3>{% if result.accuracy is not none %}<div class="stat">{{"%.1f"|format(result.accuracy)}}<small>% دقة إصابة</small></div><div class="simple-row"><span>عدد التوقعات المختبرة</span><b>{{result.validation_size}}</b></div><div class="simple-row"><span>متوسط Brier</span><b>{{"%.4f"|format(result.brier)}}</b></div><div class="simple-row"><span>متوسط Log Loss</span><b>{{"%.4f"|format(result.logloss)}}</b></div>{% else %}<p class="muted">يلزم سجل أطول لإجراء اختبار متتابع مفيد.</p>{% endif %}</div>
+</section>
+<section class="panel"><span class="eyebrow">05 / MODEL COMPARISON</span><h3>مقارنة النماذج على السجل الحالي</h3><div class="table-wrap"><table><thead><tr><th>النموذج</th>{% for label in result.labels %}<th>{{label}}</th>{% endfor %}</tr></thead><tbody>{% for name, values in result.models.items() %}<tr><td>{{name}}</td>{% for label in result.labels %}<td>{{"%.1f"|format(values[label])}}%</td>{% endfor %}</tr>{% endfor %}</tbody></table></div><p class="hint">الأوزان النهائية تتأثر بأداء النماذج في التقييم المتتابع، مع استخدام تنعيم احتمالي لتجنب الصفر.</p></section>
+<section class="panel"><span class="eyebrow">06 / RANDOMNESS CHECK</span><h3>اختبار التتابعات</h3>{% if result.runs and result.runs.applicable %}<div class="simple-row"><span>التتابعات المرصودة</span><b>{{result.runs.runs}}</b></div><div class="simple-row"><span>المتوقع تقريباً تحت العشوائية</span><b>{{"%.2f"|format(result.runs.expected)}}</b></div><div class="simple-row"><span>قيمة p التقريبية</span><b>{{"%.4f"|format(result.runs.p_value)}}</b></div><p class="hint">قيمة p صغيرة قد تشير إلى نمط في التتابع، لكنها ليست دليلاً قاطعاً ولا تثبت إمكانية التنبؤ.</p>{% else %}<p class="muted">{{result.runs.message if result.runs else "بيانات غير كافية."}}</p>{% endif %}</section>
+<section class="panel"><span class="eyebrow">07 / WALK-FORWARD LOG</span><h3>سجل الاختبار خطوة بخطوة</h3>{% if result.validation %}<div class="table-wrap"><table><thead><tr><th>موضع النتيجة</th><th>التوقع السابق</th><th>النتيجة الفعلية</th><th>احتمال الأعلى</th><th>الحالة</th></tr></thead><tbody>{% for row in result.validation[-30:]|reverse %}<tr><td>{{row.index}}</td><td>{{row.prediction}}</td><td>{{row.actual}}</td><td>{{"%.1f"|format(row.probability*100)}}%</td><td>{% if row.correct %}<span class="ok">نجاح</span>{% else %}<span class="bad">فشل</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">لا توجد نتائج كافية في جزء التحقق بعد.</p>{% endif %}</section>
+<div class="notice warning">{{result.warning}}</div>
+{% endif %}{% endif %}
+<footer>Probability AI · إصدار بحثي أولي · جميع الحسابات محلية على الخادم</footer>
+</main>
+</body></html>

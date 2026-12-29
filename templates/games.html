@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>إدارة الألعاب - Probability AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+    <div class="brand">
+        <div class="mark">P</div>
+        <div>
+            <h1>PROBABILITY AI</h1>
+            <p>نظام تحليل ومحاكاة النتائج</p>
+        </div>
+    </div>
+    <span class="version">إدارة الألعاب</span>
+</header>
+
+<main>
+    <section class="hero">
+        <div>
+            <span class="eyebrow">YOUR GAME WORKSPACE</span>
+            <h2>مساحة ألعابك</h2>
+            <p>أنشئ ألعابك واحفظ نتائجها وتابع التعلم من حيث توقفت.</p>
+        </div>
+        <div class="hero-icon">♟</div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="notice {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="panel">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">NEW GAME</span>
+                <h3>إنشاء لعبة جديدة</h3>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('create_game_route') }}">
+            <label for="game_name">اسم اللعبة</label>
+            <input type="text" id="game_name" name="name"
+                   placeholder="مثال: Greedy Farm" required maxlength="80">
+
+            <label for="item_count">عدد العناصر</label>
+            <select id="item_count" name="item_count"
+                    style="width:100%;background:#0c1425;color:#edf2fb;border:1px solid #30415e;border-radius:11px;padding:12px;font:inherit">
+                {% for n in range(3, 9) %}
+                    <option value="{{ n }}">{{ n }} عناصر</option>
+                {% endfor %}
+            </select>
+
+            <label for="labels">أسماء العناصر</label>
+            <textarea id="labels" name="labels" rows="4"
+                placeholder="تفاح، عنب، سمك"
+                required></textarea>
+            <p class="hint">اكتب أسماء العناصر مفصولة بفواصل. يجب أن يساوي عددها العدد المحدد أعلاه.</p>
+
+            <button class="primary" type="submit">إنشاء اللعبة</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">SAVED GAMES</span>
+                <h3>ألعابك المحفوظة</h3>
+            </div>
+            <span class="version">{{ games|length }} لعبة</span>
+        </div>
+
+        {% if games %}
+            {% for game in games %}
+                <div class="simple-row">
+                    <div>
+                        <a class="sample" href="{{ url_for('game_detail', game_id=game.id) }}"><b>{{ game.name }}</b> ← فتح اللعبة</a>
+                        <div class="hint">
+                            {{ game.item_count }} عناصر
+                            · {{ game.round_count }} جولة
+                        </div>
+                    </div>
+                    <span class="pill">محفوظة</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">لا توجد ألعاب حتى الآن. أنشئ لعبتك الأولى.</p>
+        {% endif %}
+    </section>
+
+    <p class="hint" style="text-align:center">
+        <a class="sample" href="{{ url_for('index') }}">العودة إلى التحليل</a>
+        &nbsp; | &nbsp;
+        <a class="sample" href="{{ url_for('generator') }}">مولّد النتائج الحالي</a>
+    </p>
+</main>
+
+<footer>PROBABILITY AI · Local Learning System</footer>
+</body>
+</html>
